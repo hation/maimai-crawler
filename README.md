@@ -1,6 +1,6 @@
 # 脉脉社区爬虫与情感分析系统
 
-> 🔄 基于反检测爬虫技术 + 混合情感分析的脉脉社区数据洞察系统
+> 🔄 基于反检测爬虫技术 + 混合情感分析 + 飞书推送的脉脉社区数据洞察系统
 
 ## ✨ 项目特点
 
@@ -10,7 +10,9 @@
 | 🧠 **混合情感分析** | 规则(60%) + 朴素贝叶斯(40%) 加权投票 |
 | 📈 **自学习机制** | 自动发现新词，词典和模型持续优化 |
 | 📊 **7大维度分析** | 情感、行业、话题、画像、洞察等 |
+| 🚀 **一键完整流程** | full_pipeline.py - 爬取+分析+报告+推送 |
 | 📁 **规范化目录** | 代码、数据、输出、归档分离管理 |
+| 📤 **飞书推送** | 自动发送分析报告到飞书群 |
 
 ---
 
@@ -22,11 +24,11 @@ maimai/
 ├── ANTI_DETECT.md              # 反爬虫技术方案详解
 │
 ├── session_manager.py          # 🔐 会话管理（登录状态保存）
-├── cron_manager.py             # ⏰ 定时任务管理器
-├── run_daily.sh               # 🚀 每日执行脚本（爬取+分析+报告）
-├── scheduled_crawl.py         # 🕷️ 定时爬取脚本（静默运行）
+├── advanced_crawler.py         # 🕷️ 反检测爬虫（主爬取程序）
 ├── hybrid_sentiment.py        # 🧠 混合情感分析引擎
 ├── analysis_report.py         # 📊 深度分析报告生成器
+├── feishu_notify.py           # 📤 飞书推送集成
+├── full_pipeline.py           # 🚀 一键完整流程（推荐）
 │
 ├── data/                      # 📊 数据目录
 │   └── maimai_posts.db       # SQLite 数据库
@@ -39,7 +41,7 @@ maimai/
 ├── logs/                      # 📝 运行日志目录
 │   └── crawl_YYYYMMDD.log    # 每日爬取日志
 │
-└── archive/                   # 📦 历史版本归档
+└── archive/                   # 📦 历史版本归档（旧代码）
 ```
 
 ---
@@ -62,97 +64,110 @@ python3 session_manager.py
 
 ---
 
-## 🚀 快速开始
+## 🚀 快速开始（推荐）
 
 ### 前置条件
 
 - Python 3.8+
-- `agent-browser` 已安装并可用
+- `agent-browser` 已安装并可用（通过 `npm i -g agent-browser`）
 - Chrome/Chromium 浏览器
 - ✅ 已完成登录（见上一步）
 
-### 手动单次运行
+### ⚡️ 一键完整流程（最简单）
 
 ```bash
-# 爬取300条帖子 + 自动优化模型 + 生成分析报告
-bash run_daily.sh
-```
-
-或分步执行：
-```bash
-# 第1步：反检测爬取300条帖子
-python3 scheduled_crawl.py
-
-# 第2步：自动优化情感词典 + 训练模型
-python3 hybrid_sentiment.py
-
-# 第3步：生成深度分析报告
-python3 analysis_report.py
-```
-
-### 查看结果
-
-```bash
-# 查看最新分析报告
-cat outputs/maimai_analysis_report_$(date +%Y%m%d).md
+# 完整流程：爬取300条帖子 → 情感分析 → 生成报告 → 飞书推送
+python3 full_pipeline.py
 ```
 
 ---
 
-## ⏰ 定时自动爬取
+## 📤 配置飞书推送（可选）
 
-### 安装定时任务（推荐）
+首次使用需要配置 Webhook 地址：
 
-每天 **17:00** 自动执行：
 ```bash
-python3 cron_manager.py install
+python3 feishu_notify.py config "https://open.feishu.cn/open-apis/bot/v2/hook/xxx..."
 ```
 
-自定义执行时间（例如每天 18:30）：
+配置后，每次运行 `full_pipeline.py` 都会自动推送分析报告到飞书！
+
+手动推送测试：
 ```bash
-python3 cron_manager.py install 18:30
+python3 feishu_notify.py send
 ```
 
-### 定时任务管理
+---
+
+## 🔄 分步详细说明
+
+### 1. 反检测爬取300条帖子
 
 ```bash
-# 查看任务状态
-python3 cron_manager.py status
+python3 advanced_crawler.py
+```
 
-# 立即执行一次（测试用）
-python3 cron_manager.py run
+自动点击"查看更多"获取完整内容，支持：
+- 平滑滚动加载
+- 随机行为模拟
+- 自动去重
+- 智能等待内容加载
 
-# 查看最新日志
-python3 cron_manager.py logs
+### 2. 情感分析（可选，自动优化）
 
-# 查看最近 100 行日志
-python3 cron_manager.py logs 100
+```bash
+python3 hybrid_sentiment.py
+```
 
-# 卸载定时任务
-python3 cron_manager.py uninstall
+自动：
+- 从高置信度样本中发现新词
+- 优化情感词典
+- 重新训练朴素贝叶斯模型
 
-# 查看帮助
-python3 cron_manager.py help
+### 3. 生成分析报告
+
+```bash
+python3 analysis_report.py
+```
+
+生成完整的7大维度分析报告到 `outputs/maimai_analysis_report_YYYYMMDD.md`
+
+### 4. 飞书推送（可选）
+
+```bash
+python3 feishu_notify.py send
+```
+
+---
+
+## 📊 查看结果
+
+```bash
+# 查看最新分析报告
+ls -lt outputs/ | head -10
+cat outputs/maimai_analysis_report_$(date +%Y%m%d).md
 ```
 
 ---
 
 ## 🛠️ 核心模块详解
 
-### 1. 反检测爬虫引擎 (`anti_detect_crawler.py`)
+### 1. 反检测爬虫引擎 (`advanced_crawler.py`)
 
 **技术特点：**
 
 - ✅ **大跨度平滑滚动** - 模拟人类浏览的加速度曲线
-- ✅ **随机小幅度滚动** - 模拟翻页和回看行为
+- ✅ **随机小幅度滚动** - 20%概率触发，模拟翻页和回看行为
 - ✅ **1.5-2.5秒随机等待** - 避免固定频率检测
-- ✅ **滚动方向随机变化** - 更贴近真实用户行为
+- ✅ **自动点击「查看更多」** - 获取完整内容
 - ✅ **自动去重** - 基于内容哈希，重复帖子不计入数量
+- ✅ **智能目标计数** - 直到真正获取300条新内容才停止
 
 **爬取流程：**
 ```
-打开脉脉社区 → 平滑滚动加载 → 随机滚动 → 提取帖子 → 
-去重保存 → 达到300条停止 → 输出到 data/maimai_posts.db
+打开脉脉社区 → 点击查看更多 → 提取帖子 → 
+去重保存 → 平滑滚动加载 → 随机行为 → 
+重复直到达到目标数量 → 输出到 data/maimai_posts.db
 ```
 
 ### 2. 混合情感分析引擎 (`hybrid_sentiment.py`)
@@ -192,6 +207,13 @@ python3 cron_manager.py help
 | 💡 **洞察与建议** | 基于数据的趋势洞察和求职建议 |
 | 📝 **系统说明** | 技术架构、自学习机制详解 |
 
+### 4. 飞书推送集成 (`feishu_notify.py`)
+
+**功能：**
+- 自动发送每日分析报告
+- 支持配置和保存 Webhook
+- 发送失败时有友好提示
+
 ---
 
 ## 📊 数据库结构
@@ -212,46 +234,41 @@ python3 cron_manager.py help
 | crawl_date | TEXT | 爬取日期 |
 | created_at | TIMESTAMP | 记录创建时间 |
 
----
+### crawl_log 表
 
-## 🔄 自学习流程
-
-```
-第1天爬取数据 → 规则分析 → 高置信度样本
-       ↓
-统计词频 → 发现新词 → 更新 sentiment_dict.json
-       ↓
-重新训练贝叶斯模型 → 更新 sentiment_model.json
-       ↓
-第2天分析自动使用更新后的词典和模型 → 准确率提升
-```
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| id | INTEGER | 主键自增 |
+| crawl_date | TEXT | 爬取日期 |
+| crawl_time | TEXT | 爬取时间 |
+| total_posts | INTEGER | 总爬取条数 |
+| new_posts | INTEGER | 新增加条数 |
+| status | TEXT | 状态 |
+| error_message | TEXT | 错误信息（可选） |
 
 ---
 
 ## 🎯 典型使用场景
 
-### 场景1：每日职场趋势监测
+### 场景1：每日职场趋势监测（推荐）
 ```bash
-# 每天上午运行一次
-python3 run_crawler.py && python3 hybrid_sentiment.py && python3 analysis_report.py
+# 一键完整流程
+python3 full_pipeline.py
 ```
 
 ### 场景2：特定事件前后对比
 ```bash
 # 事件前基准线
-python3 run_crawler.py
+python3 advanced_crawler.py
+python3 hybrid_sentiment.py
+python3 analysis_report.py
 
 # ... 事件发生后 ...
 
-python3 run_crawler.py
+python3 advanced_crawler.py
+python3 hybrid_sentiment.py
+python3 analysis_report.py
 # 对比两次报告中负面情绪占比、裁员话题热度变化
-```
-
-### 场景3：行业跳槽参考
-```bash
-# 持续监测1个月
-# 分析各公司负面情绪占比变化
-# 对比不同行业的话题热度趋势
 ```
 
 ---
@@ -272,6 +289,7 @@ python3 session_manager.py close
 
 ### 会话持久化
 - 登录状态会自动保存在浏览器中
+- 使用 `--session-name` 而不是 `--session`，支持持久化
 - 无需重复登录，除非会话过期
 - 建议每月重新登录一次，确保会话有效
 
@@ -285,11 +303,11 @@ python3 session_manager.py close
 3. **尊重用户隐私**，数据仅限个人分析使用
 
 ### 登录问题处理
-如果定时任务爬取失败，请按以下步骤排查：
+如果爬取失败，请按以下步骤排查：
 1. **检查登录状态**：运行 `python3 session_manager.py check`
 2. **重新登录**：运行 `python3 session_manager.py` 重新登录
-3. **手动测试**：运行 `python3 cron_manager.py run` 立即执行测试
-4. **查看日志**：运行 `python3 cron_manager.py logs` 查看详细错误
+3. **手动测试**：单独运行 `python3 advanced_crawler.py` 测试
+4. **查看日志**：查看完整错误信息
 
 ### 被封风险提示
 如果出现以下情况，请暂停使用：
@@ -309,25 +327,31 @@ python3 session_manager.py close
 | 技术 | 用途 |
 |------|------|
 | Python 3 | 核心开发语言 |
-| agent-browser | 浏览器自动化 |
+| agent-browser | 浏览器自动化（通过 npm 安装） |
 | SQLite | 数据存储 |
 | jieba | 中文分词 |
 | 朴素贝叶斯 | 机器学习情感分类 |
 | Markdown | 报告输出格式 |
+| 飞书 Webhook | 消息推送 |
 
 ---
 
 ## 📝 更新日志
 
+### v1.2.0 (2026-07-20)
+- ✅ 新增完整工作流 `full_pipeline.py` - 一键爬取+分析+报告+推送
+- ✅ 新增飞书推送模块 `feishu_notify.py` - 支持自动推送
+- ✅ 优化爬虫 `advanced_crawler.py` - 添加「查看更多」自动点击
+- ✅ 完善反检测策略 - 增加随机小滚动（20%概率）
+- ✅ 会话持久化 - 使用 `--session-name` 代替 `--session`
+- ✅ 项目目录清理 - 旧代码归档到 `archive/` 目录
+- ✅ 添加 `.gitignore` - 忽略数据、日志、输出等敏感文件
+
 ### v1.1.0 (2026-07-12)
 - ✅ 新增会话管理系统（session_manager.py）
 - ✅ 支持登录状态持久化，无需重复登录
-- ✅ macOS launchd 定时任务支持
-- ✅ 定时任务管理器（cron_manager.py）
-- ✅ 一键每日执行脚本（run_daily.sh）
-- ✅ 静默爬虫脚本（scheduled_crawl.py）
+- ✅ 规范化目录结构
 - ✅ 新增爬取日志记录功能
-- ✅ 新增登录问题排查指南
 
 ### v1.0.0 (2026-07-12)
 - ✅ 初始版本发布
@@ -335,7 +359,6 @@ python3 session_manager.py close
 - ✅ 混合情感分析系统（规则 + 朴素贝叶斯）
 - ✅ 自学习机制
 - ✅ 7大维度分析报告
-- ✅ 规范化目录结构
 
 ---
 
