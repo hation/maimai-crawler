@@ -1,0 +1,33 @@
+# 数据库和数据文件
+data/
+maimai_posts.db
+
+# 日志文件
+logs/
+
+# 输出文件
+outputs/
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Session 和状态文件
+session/
+*.session
+
+# macOS 文件
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 临时文件
+*.log
+*.tmp
+*.bak
